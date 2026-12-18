@@ -12,21 +12,22 @@ const LoginPage = () => {
   const location  = useLocation();
   const { login, isAuthenticated, loading: authLoading, user } = useAuth();
 
-  const from = location.state?.from?.pathname;
+  // ── ALL hooks must be declared before any conditional return ──
+  const [formData, setFormData] = useState({ studentId: '', password: '' });
+  const [loading,  setLoading]  = useState(false);
 
-  // Role-based default landing page
+  // Role-based destination after login
   const getRoleRedirect = (u) => {
     if (u?.role === 'admin') return '/admin';
     return '/dashboard';
   };
 
-  // Already authenticated — redirect immediately (declarative, no useEffect timing issues)
+  const from = location.state?.from?.pathname;
+
+  // Already authenticated — redirect declaratively (no useEffect needed)
   if (!authLoading && isAuthenticated && user) {
     return <Navigate to={from || getRoleRedirect(user)} replace />;
   }
-
-  const [formData, setFormData] = useState({ studentId: '', password: '' });
-  const [loading,  setLoading]  = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -43,14 +44,14 @@ const LoginPage = () => {
     try {
       const data = await login(formData);
       toast.success('Login successful! Welcome back.');
-      const destination = location.state?.from?.pathname || getRoleRedirect(data?.user);
+      const destination = from || getRoleRedirect(data?.user);
       navigate(destination, { replace: true });
     } catch (err) {
-      const data = err.response?.data;
-      if (data?.errors?.length) {
-        data.errors.forEach((er) => toast.error(er.message));
+      const errData = err.response?.data;
+      if (errData?.errors?.length) {
+        errData.errors.forEach((er) => toast.error(er.message));
       } else {
-        toast.error(data?.message || 'Login failed. Please check your credentials.');
+        toast.error(errData?.message || 'Login failed. Please check your credentials.');
       }
     } finally {
       setLoading(false);
@@ -71,7 +72,7 @@ const LoginPage = () => {
           <div className="px-8 pt-10 pb-8">
             {/* Logo */}
             <div className="flex justify-center mb-6">
-              <img src={logoImage} alt="RVS College Logo" className="w-20 h-20 object-contain"/>
+              <img src={logoImage} alt="RVS College Logo" className="w-20 h-20 object-contain" />
             </div>
 
             {/* Heading */}
@@ -155,8 +156,11 @@ const LoginPage = () => {
 
               <p className="text-center text-sm text-gray-500">
                 Don&apos;t have an account?{' '}
-                <a href="/register" onClick={(e) => { e.preventDefault(); navigate('/register'); }}
-                   className="text-primary font-semibold hover:underline">
+                <a
+                  href="/register"
+                  onClick={(e) => { e.preventDefault(); navigate('/register'); }}
+                  className="text-primary font-semibold hover:underline"
+                >
                   Register here.
                 </a>
               </p>
@@ -165,8 +169,8 @@ const LoginPage = () => {
 
           {/* Accreditation logos */}
           <div className="border-t border-gray-200 bg-gray-50 py-4 flex items-center justify-center gap-6">
-            <img src={nbaLogo} alt="NBA Accredited"  className="h-12 w-auto object-contain"/>
-            <img src={aplus}   alt="NAAC A+ Accredited" className="h-12 w-auto object-contain"/>
+            <img src={nbaLogo} alt="NBA Accredited"       className="h-12 w-auto object-contain" />
+            <img src={aplus}   alt="NAAC A+ Accredited"   className="h-12 w-auto object-contain" />
           </div>
         </div>
       </div>
@@ -180,7 +184,9 @@ const LoginPage = () => {
           </p>
           <nav className="flex flex-wrap gap-x-5 gap-y-1">
             {['Privacy Policy', 'Terms of Service', 'Contact Us', 'Accreditation Details'].map((item) => (
-              <a key={item} href="#" className="text-xs text-gray-600 hover:text-primary hover:underline whitespace-nowrap">{item}</a>
+              <a key={item} href="#" className="text-xs text-gray-600 hover:text-primary hover:underline whitespace-nowrap">
+                {item}
+              </a>
             ))}
           </nav>
         </div>
