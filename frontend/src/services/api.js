@@ -1,9 +1,8 @@
 import axios from 'axios';
 
-// With Vite proxy configured, /api is same-origin in development.
-// In production VITE_API_URL must point to the Render backend.
-// Normalise: always ensure the base URL ends with /api
-const _raw = import.meta.env.VITE_API_URL || '/api';
+// API base URL — falls back to tunnel URL if env var not set in Vercel dashboard
+const _raw = import.meta.env.VITE_API_URL
+  || 'https://helen-thy-mph-senator.trycloudflare.com/api';
 const BASE_URL = _raw.endsWith('/api') ? _raw : _raw.replace(/\/$/, '') + '/api';
 
 /* ── Axios instance ── */
