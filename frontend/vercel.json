@@ -5,7 +5,7 @@
   "installCommand": "npm install",
   "build": {
     "env": {
-      "VITE_API_URL": "https://palestinian-drugs-posting-since.trycloudflare.com/api"
+      "VITE_API_URL": "https://decisions-jpg-algorithm-packed.trycloudflare.com/api"
     }
   },
   "rewrites": [
