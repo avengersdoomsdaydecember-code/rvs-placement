@@ -5,7 +5,7 @@
   "installCommand": "npm install",
   "build": {
     "env": {
-      "VITE_API_URL": "https://helen-thy-mph-senator.trycloudflare.com/api"
+      "VITE_API_URL": "https://palestinian-drugs-posting-since.trycloudflare.com/api"
     }
   },
   "rewrites": [

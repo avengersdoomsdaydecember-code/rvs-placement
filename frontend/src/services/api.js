@@ -2,7 +2,7 @@ import axios from 'axios';
 
 // API base URL — falls back to tunnel URL if env var not set in Vercel dashboard
 const _raw = import.meta.env.VITE_API_URL
-  || 'https://helen-thy-mph-senator.trycloudflare.com/api';
+  || 'https://palestinian-drugs-posting-since.trycloudflare.com/api';
 const BASE_URL = _raw.endsWith('/api') ? _raw : _raw.replace(/\/$/, '') + '/api';
 
 /* ── Axios instance ── */
