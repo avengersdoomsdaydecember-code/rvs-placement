@@ -31,8 +31,9 @@ const LoginPage = () => {
     localStorage.removeItem('college-placement_user');
     localStorage.removeItem('token');
     localStorage.removeItem('user');
-    // Expire the httpOnly cookie by hitting logout (fire-and-forget)
-    fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+    // Expire the httpOnly cookie — use the configured API base URL, not a relative path
+    const apiBase = (import.meta.env.VITE_API_URL || '/api').replace(/\/api$/, '');
+    fetch(`${apiBase}/api/auth/logout`, { method: 'POST', credentials: 'include' }).catch(() => {});
   }, []);
 
   const handleChange = (e) => {

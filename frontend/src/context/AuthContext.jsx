@@ -18,6 +18,12 @@ export const AuthProvider = ({ children }) => {
       setUser(cachedUser);
 
       if (!storedToken) { setLoading(false); return; }
+
+      // If we have both token and cached user, mark loading done immediately
+      // so ProtectedRoute doesn't bounce the user back to /login.
+      // Then verify in background and update user silently.
+      if (cachedUser) { setLoading(false); }
+
       try {
         const { data } = await authAPI.getMe();
         setUser(data.user);
