@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Button } from '../components';
@@ -10,7 +10,14 @@ import aplus     from '../assets/logo/a+.jpeg';
 const LoginPage = () => {
   const navigate  = useNavigate();
   const location  = useLocation();
-  const { login } = useAuth();
+  const { login, isAuthenticated, loading } = useAuth();
+
+  // If already logged in, redirect away from login page immediately
+  useEffect(() => {
+    if (!loading && isAuthenticated) {
+      navigate('/dashboard', { replace: true });
+    }
+  }, [isAuthenticated, loading, navigate]);
 
   const from = location.state?.from?.pathname || '/dashboard';
 
