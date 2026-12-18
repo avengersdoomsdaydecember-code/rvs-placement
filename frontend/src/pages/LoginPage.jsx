@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Button } from '../components';
@@ -24,18 +24,6 @@ const LoginPage = () => {
   const [formData, setFormData] = useState({ studentId: '', password: '' });
   const [loading,  setLoading]  = useState(false);
 
-  // Clear any stale token/cookie from previous sessions on mount
-  useEffect(() => {
-    // Clear both prefixed (sessionStore) and legacy bare keys
-    localStorage.removeItem('college-placement_token');
-    localStorage.removeItem('college-placement_user');
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    // Expire the httpOnly cookie — use the configured API base URL, not a relative path
-    const apiBase = (import.meta.env.VITE_API_URL || '/api').replace(/\/api$/, '');
-    fetch(`${apiBase}/api/auth/logout`, { method: 'POST', credentials: 'include' }).catch(() => {});
-  }, []);
-
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -49,15 +37,8 @@ const LoginPage = () => {
     }
     setLoading(true);
     try {
-      // Clear any stale auth state before attempting login
-      localStorage.removeItem('college-placement_token');
-      localStorage.removeItem('college-placement_user');
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
       const data = await login(formData);
       toast.success('Login successful! Welcome back.');
-      // If user was redirected here from a protected route, go back there.
-      // Otherwise use role-based default landing page.
       const destination = location.state?.from?.pathname || getRoleRedirect(data?.user);
       navigate(destination, { replace: true });
     } catch (err) {
