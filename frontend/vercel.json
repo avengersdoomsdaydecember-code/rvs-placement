@@ -3,6 +3,11 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "installCommand": "npm install",
+  "build": {
+    "env": {
+      "VITE_API_URL": "https://helen-thy-mph-senator.trycloudflare.com/api"
+    }
+  },
   "rewrites": [
     {
       "source": "/(.*)",
