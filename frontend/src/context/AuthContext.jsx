@@ -47,6 +47,10 @@ export const AuthProvider = ({ children }) => {
 
   const login = useCallback(async (credentials) => {
     const { data } = await authAPI.login(credentials);
+    // Write token synchronously first so axios interceptor picks it up immediately
+    // before any page navigation triggers API calls
+    localStorage.setItem('college-placement_token', data.token);
+    localStorage.setItem('college-placement_user', JSON.stringify(data.user));
     setToken(data.token);
     setUser(data.user);
     await sessionStore.setSession({ token: data.token, user: data.user });
@@ -55,6 +59,8 @@ export const AuthProvider = ({ children }) => {
 
   const register = useCallback(async (formData) => {
     const { data } = await authAPI.register(formData);
+    localStorage.setItem('college-placement_token', data.token);
+    localStorage.setItem('college-placement_user', JSON.stringify(data.user));
     setToken(data.token);
     setUser(data.user);
     await sessionStore.setSession({ token: data.token, user: data.user });
@@ -63,6 +69,8 @@ export const AuthProvider = ({ children }) => {
 
   const logout = useCallback(async () => {
     try { await authAPI.logout(); } catch { /* ignore */ }
+    localStorage.removeItem('college-placement_token');
+    localStorage.removeItem('college-placement_user');
     setUser(null);
     setToken(null);
     await sessionStore.clearSession();
