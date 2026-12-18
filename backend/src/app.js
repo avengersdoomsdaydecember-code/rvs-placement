@@ -62,6 +62,7 @@ const buildAllowedOrigins = () => {
     'http://localhost:5176',
     'http://localhost:3000',
     'http://localhost:4173',   // vite preview
+    'https://rvs-placement.vercel.app',
   ];
 
   // Add CLIENT_URL (may be a comma-separated list for multiple domains)
