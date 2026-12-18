@@ -25,13 +25,12 @@ export const AuthProvider = ({ children }) => {
       if (cachedUser) { setLoading(false); }
 
       try {
-        const { data } = await authAPI.getMe();
+        // Explicitly pass token in header for getMe — ensures it works
+        // even when the httpOnly cookie is blocked (cross-origin tunnel)
+        const { data } = await authAPI.getMe(storedToken);
         setUser(data.user);
         await sessionStore.setUser(data.user);
       } catch (err) {
-        // Only clear session on explicit 401 (invalid/expired token).
-        // Do NOT clear on network errors (CORS, server down, etc.)
-        // so the user stays logged in if the server is temporarily unavailable.
         const status = err?.response?.status;
         if (status === 401 || status === 403) {
           setUser(null);

@@ -34,11 +34,9 @@ verifyMailConfig();
 
 const app = express();
 
-// Trust Render's reverse proxy so rate-limiter reads real client IP
-// (not the proxy IP which would group all users under one limit)
-if (process.env.NODE_ENV === 'production') {
-  app.set('trust proxy', 1);
-}
+// Trust reverse proxy (Render in production, Cloudflare tunnel in dev)
+// Required for rate-limiter to read real client IP from X-Forwarded-For
+app.set('trust proxy', 1);
 
 /* ── Security & utilities ── */
 // Disable crossOriginResourcePolicy — it blocks cross-origin fetch with status null
