@@ -32,12 +32,14 @@ export const AuthProvider = ({ children }) => {
         await sessionStore.setUser(data.user);
       } catch (err) {
         const status = err?.response?.status;
-        if (status === 401 || status === 403) {
+        // Only clear session if 401 AND we have no cached user to fall back on
+        // If we have a cached user, keep them logged in (backend may be temporarily down)
+        if ((status === 401 || status === 403) && !cachedUser) {
           setUser(null);
           setToken(null);
           await sessionStore.clearSession();
         }
-        // For any other error (network, 500, CORS null) keep the cached user
+        // For any other error or when cachedUser exists, keep the session alive
       } finally {
         setLoading(false);
       }
