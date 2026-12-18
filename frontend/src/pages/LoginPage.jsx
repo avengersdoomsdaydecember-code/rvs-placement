@@ -14,11 +14,21 @@ const LoginPage = () => {
 
   const from = location.state?.from?.pathname || '/dashboard';
 
+  // Role-based default landing page after login
+  const getRoleRedirect = (user) => {
+    if (user?.role === 'admin') return '/admin';
+    if (user?.role === 'faculty') return '/dashboard';
+    return '/dashboard';
+  };
+
   const [formData, setFormData] = useState({ studentId: '', password: '' });
   const [loading,  setLoading]  = useState(false);
 
   // Clear any stale token/cookie from previous sessions on mount
   useEffect(() => {
+    // Clear both prefixed (sessionStore) and legacy bare keys
+    localStorage.removeItem('college-placement_token');
+    localStorage.removeItem('college-placement_user');
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     // Expire the httpOnly cookie by hitting logout (fire-and-forget)
@@ -39,11 +49,16 @@ const LoginPage = () => {
     setLoading(true);
     try {
       // Clear any stale auth state before attempting login
+      localStorage.removeItem('college-placement_token');
+      localStorage.removeItem('college-placement_user');
       localStorage.removeItem('token');
       localStorage.removeItem('user');
-      await login(formData);
+      const data = await login(formData);
       toast.success('Login successful! Welcome back.');
-      navigate(from, { replace: true });
+      // If user was redirected here from a protected route, go back there.
+      // Otherwise use role-based default landing page.
+      const destination = location.state?.from?.pathname || getRoleRedirect(data?.user);
+      navigate(destination, { replace: true });
     } catch (err) {
       const data = err.response?.data;
       if (data?.errors?.length) {

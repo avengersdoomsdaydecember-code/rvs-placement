@@ -95,6 +95,11 @@ const corsOptions = {
       return callback(null, true);
     }
 
+    // Allow ALL *.trycloudflare.com (cloudflare quick tunnels)
+    if (/^https:\/\/[a-zA-Z0-9-]+(\.trycloudflare\.com)$/.test(origin)) {
+      return callback(null, true);
+    }
+
     console.warn(`[CORS] Blocked origin: ${origin}`);
     callback(new Error(`CORS: origin ${origin} not allowed`));
   },
