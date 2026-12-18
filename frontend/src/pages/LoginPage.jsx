@@ -10,14 +10,14 @@ import aplus     from '../assets/logo/a+.jpeg';
 const LoginPage = () => {
   const navigate  = useNavigate();
   const location  = useLocation();
-  const { login, isAuthenticated, loading } = useAuth();
+  const { login, isAuthenticated, loading: authLoading } = useAuth();
 
   // If already logged in, redirect away from login page immediately
   useEffect(() => {
-    if (!loading && isAuthenticated) {
+    if (!authLoading && isAuthenticated) {
       navigate('/dashboard', { replace: true });
     }
-  }, [isAuthenticated, loading, navigate]);
+  }, [isAuthenticated, authLoading, navigate]);
 
   const from = location.state?.from?.pathname || '/dashboard';
 
