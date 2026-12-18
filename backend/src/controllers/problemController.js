@@ -137,7 +137,7 @@ exports.runCode = asyncHandler(async (req, res, next) => {
   const publicTests = problem.testCases.filter((tc) => !tc.isHidden);
   if (!publicTests.length) return next(new ApiError('No public test cases available', 400));
 
-  const result = runTestCases({
+  const result = await runTestCases({
     language,
     code: sourceCode,
     testCases: publicTests.map((tc) => ({ input: tc.input, expectedOutput: tc.expectedOutput })),
@@ -187,7 +187,7 @@ exports.submitCode = asyncHandler(async (req, res, next) => {
     ...problem.hiddenTestCases,
   ].map((tc) => ({ input: tc.input, expectedOutput: tc.expectedOutput }));
 
-  const result = runTestCases({ language, code: sourceCode, testCases: allTests, timeLimit: problem.timeLimit });
+  const result = await runTestCases({ language, code: sourceCode, testCases: allTests, timeLimit: problem.timeLimit });
 
   // Save submission
   const submission = await DSASubmission.create({
