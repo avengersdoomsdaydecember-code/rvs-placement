@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
+import React, { useState } from 'react';
+import { useNavigate, useLocation, Navigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Button } from '../components';
 import { useAuth } from '../context/AuthContext';
@@ -10,19 +10,20 @@ import aplus     from '../assets/logo/a+.jpeg';
 const LoginPage = () => {
   const navigate  = useNavigate();
   const location  = useLocation();
-  const { login, isAuthenticated, loading: authLoading } = useAuth();
+  const { login, isAuthenticated, loading: authLoading, user } = useAuth();
 
-  // If already logged in, redirect away from login page immediately
-  useEffect(() => {
-    if (!authLoading && isAuthenticated) {
-      navigate('/dashboard', { replace: true });
-    }
-  }, [isAuthenticated, authLoading, navigate]);
+  const from = location.state?.from?.pathname;
 
-  const from = location.state?.from?.pathname || '/dashboard';
+  // Role-based default landing page
+  const getRoleRedirect = (u) => {
+    if (u?.role === 'admin') return '/admin';
+    return '/dashboard';
+  };
 
-  // Role-based default landing page after login
-  const getRoleRedirect = (user) => {
+  // Already authenticated — redirect immediately (declarative, no useEffect timing issues)
+  if (!authLoading && isAuthenticated && user) {
+    return <Navigate to={from || getRoleRedirect(user)} replace />;
+  }
     if (user?.role === 'admin') return '/admin';
     if (user?.role === 'faculty') return '/dashboard';
     return '/dashboard';
