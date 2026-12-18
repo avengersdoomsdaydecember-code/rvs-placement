@@ -1,139 +1,110 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { authAPI } from '../services/api';
-import { sessionStore } from '../utils/sessionStore';
 
+// ─── Storage keys ───────────────────────────────────────────────────────────
+// Use simple keys — no prefix confusion, no migration logic
+const TOKEN_KEY = 'rvscp_token';
+const USER_KEY  = 'rvscp_user';
+
+const storage = {
+  getToken: ()        => localStorage.getItem(TOKEN_KEY),
+  getUser:  ()        => { try { return JSON.parse(localStorage.getItem(USER_KEY)); } catch { return null; } },
+  set:      (t, u)    => { localStorage.setItem(TOKEN_KEY, t); localStorage.setItem(USER_KEY, JSON.stringify(u)); },
+  clear:    ()        => { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(USER_KEY); },
+};
+
+// ─── Context ─────────────────────────────────────────────────────────────────
 const AuthContext = createContext(null);
-
-const TOKEN_KEY = 'college-placement_token';
-const USER_KEY  = 'college-placement_user';
 
 export const AuthProvider = ({ children }) => {
   const [user,    setUser]    = useState(null);
   const [token,   setToken]   = useState(null);
   const [loading, setLoading] = useState(true);
 
-  /* ─────────────────────────────────────────
-     Bootstrap — runs once on app mount
-     Reads persisted session and verifies token
-  ───────────────────────────────────────── */
+  // ── Bootstrap: read session from localStorage on app start ──────────────
   useEffect(() => {
     const bootstrap = async () => {
-      try {
-        await sessionStore.hydrate();
-        const { token: storedToken, user: cachedUser } = await sessionStore.getSession();
+      const storedToken = storage.getToken();
+      const cachedUser  = storage.getUser();
 
-        if (!storedToken) {
-          // No token at all — user is logged out
-          setLoading(false);
-          return;
-        }
-
-        // We have a token. Set state from cache immediately so the UI
-        // doesn't flash a redirect to /login while getMe() is in-flight.
-        setToken(storedToken);
-        setUser(cachedUser);
-        setLoading(false); // unblock ProtectedRoute NOW
-
-        // Verify token with server in background (silent refresh)
-        try {
-          const { data } = await authAPI.getMe(storedToken);
-          setUser(data.user);
-          await sessionStore.setUser(data.user);
-        } catch (verifyErr) {
-          const status = verifyErr?.response?.status;
-          if (status === 401 || status === 403) {
-            // Token is invalid/expired — clear everything
-            localStorage.removeItem(TOKEN_KEY);
-            localStorage.removeItem(USER_KEY);
-            setToken(null);
-            setUser(null);
-            await sessionStore.clearSession();
-          }
-          // On network errors / 500 / CORS: keep the cached session
-          // so users stay logged in when backend is temporarily unavailable
-        }
-      } catch {
+      if (!storedToken) {
+        // No token — user is logged out
         setLoading(false);
+        return;
+      }
+
+      // We have a token and cached user — unblock the UI immediately
+      setToken(storedToken);
+      setUser(cachedUser);
+      setLoading(false); // ← ProtectedRoute can render now, no /login bounce
+
+      // Silently verify token with server in background
+      try {
+        const { data } = await authAPI.getMe(storedToken);
+        setUser(data.user);
+        storage.set(storedToken, data.user);
+      } catch (err) {
+        const status = err?.response?.status;
+        if (status === 401 || status === 403) {
+          // Token truly invalid/expired — log out
+          storage.clear();
+          setToken(null);
+          setUser(null);
+        }
+        // Network errors, 500, CORS: keep the cached session
       }
     };
 
     bootstrap();
   }, []);
 
-  /* ─────────────────────────────────────────
-     login — called from LoginPage
-  ───────────────────────────────────────── */
+  // ── login ────────────────────────────────────────────────────────────────
   const login = useCallback(async (credentials) => {
     const { data } = await authAPI.login(credentials);
 
-    // Write to localStorage synchronously FIRST — the axios interceptor reads
-    // this key on every request, so it must be available before navigate() fires
-    localStorage.setItem(TOKEN_KEY, data.token);
-    localStorage.setItem(USER_KEY, JSON.stringify(data.user));
-
-    // Update React state
+    // Persist immediately — axios interceptor reads TOKEN_KEY before every request
+    storage.set(data.token, data.user);
     setToken(data.token);
     setUser(data.user);
-
-    // Persist via sessionStore (async, but localStorage is already written)
-    await sessionStore.setSession({ token: data.token, user: data.user });
 
     return data;
   }, []);
 
-  /* ─────────────────────────────────────────
-     register
-  ───────────────────────────────────────── */
+  // ── register ─────────────────────────────────────────────────────────────
   const register = useCallback(async (formData) => {
     const { data } = await authAPI.register(formData);
-
-    localStorage.setItem(TOKEN_KEY, data.token);
-    localStorage.setItem(USER_KEY, JSON.stringify(data.user));
-
+    storage.set(data.token, data.user);
     setToken(data.token);
     setUser(data.user);
-
-    await sessionStore.setSession({ token: data.token, user: data.user });
-
     return data;
   }, []);
 
-  /* ─────────────────────────────────────────
-     logout
-  ───────────────────────────────────────── */
+  // ── logout ───────────────────────────────────────────────────────────────
   const logout = useCallback(async () => {
-    try { await authAPI.logout(); } catch { /* ignore server errors on logout */ }
-
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
-
+    try { await authAPI.logout(); } catch { /* ignore */ }
+    storage.clear();
     setToken(null);
     setUser(null);
-
-    await sessionStore.clearSession();
   }, []);
 
-  /* ─────────────────────────────────────────
-     updateUser — for profile edits
-  ───────────────────────────────────────── */
+  // ── updateUser ───────────────────────────────────────────────────────────
   const updateUser = useCallback((updated) => {
     setUser(updated);
-    return sessionStore.setUser(updated);
+    const t = storage.getToken();
+    if (t) storage.set(t, updated);
   }, []);
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        token,
-        loading,
-        login,
-        register,
-        logout,
-        updateUser,
-        isAuthenticated: !!user,
-      }}
-    >
+    <AuthContext.Provider value={{
+      user,
+      token,
+      loading,
+      isAuthenticated: !!user,
+      login,
+      register,
+      logout,
+      updateUser,
+    }}>
       {children}
     </AuthContext.Provider>
   );

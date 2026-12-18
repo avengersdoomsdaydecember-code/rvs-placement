@@ -13,8 +13,7 @@ const api = axios.create({
 });
 
 /* ── Request interceptor — attach Bearer token from localStorage ── */
-// sessionStore saves under the prefixed key 'college-placement_token'
-const TOKEN_KEY = 'college-placement_token';
+const TOKEN_KEY = 'rvscp_token';
 
 api.interceptors.request.use(
   (config) => {
@@ -36,11 +35,8 @@ api.interceptors.response.use(
       const publicPaths = ['/login', '/register', '/home'];
       const isPublic = publicPaths.some((p) => window.location.pathname.startsWith(p));
       if (!isPublic) {
-        // Clear both prefixed (sessionStore) and legacy bare keys
-        localStorage.removeItem('college-placement_token');
-        localStorage.removeItem('college-placement_user');
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
+        localStorage.removeItem('rvscp_token');
+        localStorage.removeItem('rvscp_user');
         window.location.href = '/login';
       }
     }
@@ -109,7 +105,7 @@ const uploadApi = axios.create({
   withCredentials: true,
 });
 uploadApi.interceptors.request.use((config) => {
-  const token = localStorage.getItem('college-placement_token');
+  const token = localStorage.getItem('rvscp_token');
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
