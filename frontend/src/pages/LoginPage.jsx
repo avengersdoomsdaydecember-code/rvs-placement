@@ -24,10 +24,6 @@ const LoginPage = () => {
   if (!authLoading && isAuthenticated && user) {
     return <Navigate to={from || getRoleRedirect(user)} replace />;
   }
-    if (user?.role === 'admin') return '/admin';
-    if (user?.role === 'faculty') return '/dashboard';
-    return '/dashboard';
-  };
 
   const [formData, setFormData] = useState({ studentId: '', password: '' });
   const [loading,  setLoading]  = useState(false);
